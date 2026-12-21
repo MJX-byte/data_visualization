@@ -1,0 +1,7 @@
+# 本项目不使用任何第三方 Python 包。
+#
+# 清洗（src/clean_poi.py）与聚合（src/build_dataset.py）只依赖标准库：
+#   csv / json / math / statistics / pathlib / collections
+# 因此不需要 pip install，要求 Python 3.8+ 即可。
+#
+# 前端 D3 使用本地副本 assets/vendor/d3.v7.min.js（7.9.0），不请求 CDN。

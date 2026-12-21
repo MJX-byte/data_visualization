@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>上海设施地图 · 城市图谱</title>
+<link rel="stylesheet" href="atlas.css?v=2">
+<header>
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12 13 6 26 11 37 5V28L26 34 13 29 3 35Z M13 6V29M26 11V34"/><path d="M3 25Q15 13 22 20T37 14" stroke="white"/></svg>
+<h1>上海设施地图</h1><span class="brand">SHANGHAI　/　POI ATLAS</span>
+<div class="search"><input id="query" placeholder="搜索设施名称或地址" aria-label="搜索设施名称或地址" autocomplete="off" type="search"><div id="results"></div></div>
+<button id="reset">↺　全市总览</button>
+</header>
+<main>
+<div id="viewport">
+<svg id="map" aria-label="上海市行政区与设施分布"><g id="world"><g id="land"></g><g id="heat" pointer-events="none"></g><g id="borders" pointer-events="none"></g></g><g id="labels"></g></svg>
+<canvas id="dots"></canvas>
+<div id="hint" hidden></div>
+<div class="north">N<div>➤</div></div>
+<div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="fit" aria-label="地图复位">◎</button></div>
+<div id="legend"></div>
+<nav id="modes"></nav>
+<small>高德 POI　·　GCJ-02　 /　上海市行政区界</small>
+</div>
+<aside>
+<div id="crumbs"></div>
+<div class="headline"><h2 id="title">上海市</h2><button id="back">‹ 返回</button></div>
+<div id="summary">正在读取设施数据…</div>
+<nav id="tabs"></nav>
+<div id="caption"></div>
+<section id="rows"></section>
+<footer id="note"></footer>
+</aside>
+</main>
+<script src="../assets/vendor/d3.v7.min.js"></script>
+<script src="atlas.js?v=2"></script>
+</html>

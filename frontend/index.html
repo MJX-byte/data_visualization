@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上海市 POI 空间观察 · D3.js</title>
+<link rel="stylesheet" href="css/app.css?v=poi5">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="mast-inner">
+    <div class="mast-title">
+      <p class="eyebrow">上海 · 高德 POI · 空间分布观察</p>
+      <h1>上海市 POI 空间分布</h1>
+      <p class="deck">点击地图上的行政区或排行条形，查看类型、热点和设施明细。各区按类别采样，数量与密度仅代表本次样本。</p>
+    </div>
+    <div class="mast-note">
+      <div id="poi-search">
+        <form role="search">
+          <input type="search" aria-label="搜索上海 POI" placeholder="搜设施名称、地址、商圈或类别" autocomplete="off" disabled>
+          <button disabled>搜索</button>
+        </form>
+        <div id="matches" hidden>
+          <p role="status"></p>
+          <div id="hits"></div>
+        </div>
+      </div>
+      <p id="meta-source">数据加载中…</p>
+      <p class="mast-hint">坐标系 GCJ-02 · 底图 © 高德地图</p>
+    </div>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-label="关键指标"></section>
+
+<main class="overview" id="overview">
+  <section class="panel panel-map">
+    <div class="panel-head">
+      <div>
+        <h2>设施空间分布</h2>
+        <p class="panel-sub" id="map-sub">颜色越红，附近设施越密集。点击行政区查看详情</p>
+      </div>
+      <div class="panel-tools">
+        <div class="seg" id="layer-switch" role="group" aria-label="图层">
+          <button class="on" data-layer="grid">热力图</button>
+          <button data-layer="cluster">热门商圈</button>
+          <button data-layer="point">设施点位</button>
+        </div>
+        <div class="seg seg-quiet" id="base-switch" role="group" aria-label="底图">
+          <button class="on" data-base="road">路网</button>
+          <button data-base="sat">卫星</button>
+          <button data-base="none">仅区界</button>
+        </div>
+      </div>
+    </div>
+    <div class="map-wrap">
+      <svg id="map" class="map" role="img" aria-label="上海市 POI 分布地图"></svg>
+      <div id="selection" hidden>
+        <button aria-label="取消定位">×</button>
+        <strong></strong><p></p><p></p>
+        <button id="nearby">查看区内同类设施 →</button>
+      </div>
+      <div class="map-legend" id="map-legend"></div>
+      <div class="map-zoom">
+        <button id="zoom-in" title="放大">+</button>
+        <button id="zoom-out" title="缩小">−</button>
+        <button id="zoom-reset" title="复位">复位</button>
+      </div>
+      <div class="tip" id="tip"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="seg" id="ranking" role="group" aria-label="选择排行">
+      <button class="on" aria-pressed="true" data-panel="types">设施类型</button>
+      <button aria-pressed="false" data-panel="areas">行政区</button>
+    </div>
+    <section class="panel" id="types">
+      <div class="panel-head">
+        <div>
+          <h2>设施类型构成</h2>
+          <p class="panel-sub">点击条形进入该类型的下一层</p>
+        </div>
+        <span class="panel-tag" id="cat-tag"></span>
+      </div>
+      <svg id="chart-cat" class="chart" role="img" aria-label="POI 类型构成条形图"></svg>
+    </section>
+
+    <section class="panel" id="areas" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>行政区排行</h2>
+          <p class="panel-sub" id="dist-sub">按 POI 数量排序</p>
+        </div>
+        <div class="seg seg-quiet" id="dist-metric">
+          <button class="on" data-metric="count">数量</button>
+          <button data-metric="density">密度</button>
+          <button data-metric="diversity">多样性</button>
+        </div>
+      </div>
+      <svg id="chart-dist" class="chart" role="img" aria-label="区县 POI 数量条形图"></svg>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot">
+  <p id="foot-note">数据口径与清洗结果见 README 与 data/processed/cleaning_report.json。</p>
+</footer>
+
+<!-- ===================== 下钻工作台（第二层 / 第三层） ===================== -->
+<section class="stage" id="stage" aria-hidden="true">
+  <div class="stage-bar">
+    <nav class="crumbs" id="crumbs" aria-label="下钻路径"></nav>
+    <div class="stage-actions">
+      <span class="stage-level" id="stage-level"></span>
+      <button class="btn" id="stage-close">返回总览</button>
+    </div>
+  </div>
+
+  <div class="stage-kpis" id="stage-kpis"></div>
+
+  <div class="stage-grid">
+    <section class="panel panel-map">
+      <div class="panel-head">
+        <div>
+          <h2 id="stage-map-title">局部分布</h2>
+          <p class="panel-sub" id="stage-map-sub">当前范围内按类别着色</p>
+        </div>
+        <div class="seg" id="stage-layer">
+          <button class="on" data-slayer="point">点位</button>
+          <button data-slayer="grid">热力图</button>
+          <button data-slayer="cluster">热门商圈</button>
+        </div>
+      </div>
+      <div class="map-wrap map-wrap-sm">
+        <svg id="stage-map" class="map" role="img" aria-label="下钻范围地图"></svg>
+        <div class="map-legend" id="stage-legend"></div>
+        <div class="tip" id="stage-tip"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="struct-title">类型结构</h2>
+            <p class="panel-sub" id="struct-sub">面积表示数量，点击色块继续下钻</p>
+          </div>
+        </div>
+        <svg id="chart-struct" class="chart" role="img" aria-label="类型结构矩形树图"></svg>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="context-title">商圈排行</h2>
+            <p class="panel-sub" id="context-sub">按设施数量排序</p>
+          </div>
+        </div>
+        <div id="context-body" class="context-body"></div>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<script src="../assets/vendor/d3.v7.min.js?v=poi5"></script>
+<script src="js/palette.js?v=poi5"></script>
+<script src="js/data.js?v=poi5"></script>
+<script src="js/tilemap.js?v=poi7"></script>
+<script src="js/charts.js?v=poi5"></script>
+<script src="js/overview.js?v=poi5"></script>
+<script src="js/detail.js?v=poi5"></script>
+<script src="js/search.js"></script>
+<script src="js/app.js?v=poi5"></script>
+</body>
+</html>
